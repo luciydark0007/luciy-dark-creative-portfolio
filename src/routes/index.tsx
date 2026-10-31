@@ -1,24 +1,380 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  PenTool, ImageIcon, Share2, Layers, Megaphone, BadgePercent, Sparkles, Eye, Zap,
+  Lightbulb, Heart, ShieldCheck, Mail, Phone, Menu, X, Camera, ArrowUpRight, Instagram, Linkedin, Send,
+} from "lucide-react";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Luciy Dark — Akash Kumar | Graphic Designer" },
+      { name: "description", content: "Portfolio of Akash Kumar (Luciy Dark), a creative graphic designer for logos, photo editing, social media posts and ad design." },
+      { property: "og:title", content: "Luciy Dark — Akash Kumar | Graphic Designer" },
+      { property: "og:description", content: "Turning creative ideas into powerful visual experiences." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+const NAV = ["Home", "About", "Skills", "Portfolio", "Services", "Contact"];
+const EMAIL = "akstp114@gmail.com";
+const PHONE = "+91 7275911437";
+
+function useReveal() {
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))),
+      { threshold: 0.12 },
+    );
+    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+}
+
+function Cursor() {
+  const dot = useRef<HTMLDivElement>(null);
+  const ring = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    let x = 0, y = 0, rx = 0, ry = 0, raf = 0;
+    const move = (e: MouseEvent) => { x = e.clientX; y = e.clientY; };
+    const tick = () => {
+      rx += (x - rx) * 0.15; ry += (y - ry) * 0.15;
+      if (dot.current) dot.current.style.transform = `translate(${x - 3}px,${y - 3}px)`;
+      if (ring.current) ring.current.style.transform = `translate(${rx - 18}px,${ry - 18}px)`;
+      raf = requestAnimationFrame(tick);
+    };
+    window.addEventListener("mousemove", move); tick();
+    dot.current?.classList.remove("hidden"); ring.current?.classList.remove("hidden");
+    return () => { window.removeEventListener("mousemove", move); cancelAnimationFrame(raf); };
+  }, []);
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <>
+      <div ref={dot} className="pointer-events-none fixed left-0 top-0 z-[100] hidden h-1.5 w-1.5 rounded-full bg-foreground" />
+      <div ref={ring} className="pointer-events-none fixed left-0 top-0 z-[100] hidden h-9 w-9 rounded-full border border-violet/70 mix-blend-screen" />
+    </>
+  );
+}
+
+function Background() {
+  const parts = Array.from({ length: 22 }, (_, i) => i);
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <div className="animate-floaty absolute -left-40 top-10 h-[32rem] w-[32rem] rounded-full bg-crimson/40 blur-[120px]" />
+      <div className="animate-floaty absolute right-[-10rem] top-1/3 h-[28rem] w-[28rem] rounded-full bg-violet/30 blur-[120px] [animation-delay:-4s]" />
+      <div className="animate-floaty absolute bottom-[-8rem] left-1/3 h-[26rem] w-[26rem] rounded-full bg-electric/25 blur-[120px] [animation-delay:-8s]" />
+      {parts.map((i) => (
+        <span key={i} className="animate-rise absolute bottom-0 h-1 w-1 rounded-full bg-foreground/60"
+          style={{ left: `${(i * 37) % 100}%`, animationDuration: `${14 + (i % 7) * 3}s`, animationDelay: `-${i * 1.3}s` }} />
+      ))}
+    </div>
+  );
+}
+
+function Nav() {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const f = () => setScrolled(window.scrollY > 30);
+    window.addEventListener("scroll", f); return () => window.removeEventListener("scroll", f);
+  }, []);
+  return (
+    <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${scrolled ? "py-3" : "py-5"}`}>
+      <nav className={`mx-auto flex max-w-6xl items-center justify-between rounded-full px-5 py-3 transition-all ${scrolled ? "glass mx-4 md:mx-auto" : ""}`}>
+        <a href="#home" className="font-display text-lg font-extrabold tracking-wider">LUCIY<span className="text-gradient"> DARK</span></a>
+        <ul className="hidden gap-7 md:flex">
+          {NAV.map((n) => (
+            <li key={n}><a href={`#${n.toLowerCase()}`} className="group relative text-sm text-muted-foreground transition hover:text-foreground">
+              {n}<span className="bg-brand absolute -bottom-1 left-0 h-px w-0 transition-all group-hover:w-full" /></a></li>
+          ))}
+        </ul>
+        <a href="#contact" className="bg-brand glow hidden rounded-full px-5 py-2 text-sm font-semibold transition hover:scale-105 md:inline-block">Contact Me</a>
+        <button aria-label="Menu" className="md:hidden" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
+      </nav>
+      <div className={`glass mx-4 mt-2 overflow-hidden rounded-3xl transition-all duration-500 md:hidden ${open ? "max-h-96 p-5" : "max-h-0 border-0 p-0"}`}>
+        {NAV.map((n) => (
+          <a key={n} onClick={() => setOpen(false)} href={`#${n.toLowerCase()}`} className="block py-2 font-display text-lg">{n}</a>
+        ))}
+      </div>
+    </header>
+  );
+}
+
+function SectionHead({ num, kicker, title }: { num: string; kicker: string; title: ReactNode }) {
+  return (
+    <div className="reveal mb-14">
+      <div className="mb-3 flex items-center gap-3 text-xs uppercase tracking-[0.3em] text-muted-foreground">
+        <span className="text-gradient font-display font-extrabold">{num}</span><span className="bg-brand h-px w-10" />{kicker}
+      </div>
+      <h2 className="text-3xl font-extrabold uppercase leading-tight sm:text-5xl">{title}</h2>
+    </div>
+  );
+}
+
+function ProfilePhoto() {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => { setSrc(localStorage.getItem("ld-profile")); }, []);
+  const onFile = (f?: File) => {
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { const v = r.result as string; setSrc(v); try { localStorage.setItem("ld-profile", v); } catch { /* too large */ } };
+    r.readAsDataURL(f);
+  };
+  return (
+    <div className="relative mx-auto aspect-[4/5] w-full max-w-sm">
+      <div className="bg-brand animate-spin-slow absolute -inset-1 rounded-[2rem] opacity-70 blur-md" />
+      <label className="glass group relative flex h-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-background/80">
+        {src ? <img src={src} alt="Akash Kumar, graphic designer" className="h-full w-full object-cover" /> : (
+          <div className="text-center text-muted-foreground">
+            <div className="bg-brand glow mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full"><Camera className="text-foreground" /></div>
+            <p className="font-display text-sm">Upload profile photo</p>
+          </div>
+        )}
+        <span className="glass absolute bottom-4 rounded-full px-4 py-1.5 text-xs opacity-0 transition group-hover:opacity-100">{src ? "Replace photo" : "Choose image"}</span>
+        <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
+      </label>
+      <div className="glass absolute -left-4 bottom-10 rounded-2xl px-4 py-3 text-xs"><span className="text-gradient font-display font-bold">Graphic</span><br />Designer</div>
+    </div>
+  );
+}
+
+function Hero() {
+  return (
+    <section id="home" className="relative mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-5 pb-16 pt-32 md:grid-cols-[1.2fr_1fr]">
+      <div className="absolute inset-x-5 top-24 hidden justify-between text-[10px] uppercase tracking-[0.3em] text-muted-foreground md:flex">
+        <span>Luciy Dark</span><span>2026</span><span>Portfolio</span>
+      </div>
+      <div className="reveal">
+        <p className="mb-4 inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-xs uppercase tracking-[0.25em]"><Sparkles className="h-3.5 w-3.5 text-violet" /> Luciy Dark</p>
+        <h1 className="text-4xl font-extrabold uppercase leading-[1.05] sm:text-6xl lg:text-7xl">Hello, I'm<br /><span className="text-gradient">Akash Kumar</span></h1>
+        <p className="mt-5 font-display text-lg text-muted-foreground">Creative Graphic Designer</p>
+        <p className="mt-4 max-w-lg text-xl font-semibold">Turning Creative Ideas Into Powerful Visual Experiences.</p>
+        <p className="mt-3 max-w-lg text-muted-foreground">I design logos, edit and blend photos, and craft social media and advertising creatives that help brands stand out.</p>
+        <div className="mt-8 flex flex-wrap gap-4">
+          <a href="#portfolio" className="bg-brand glow inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold transition hover:scale-105">Explore My Work <ArrowUpRight className="h-4 w-4" /></a>
+          <a href="#contact" className="glass rounded-full px-7 py-3.5 font-semibold transition hover:bg-foreground/10">Contact Me</a>
+        </div>
+      </div>
+      <div className="reveal"><ProfilePhoto /></div>
+    </section>
+  );
+}
+
+function About() {
+  const facts = [["01", "Education", "Intermediate completed · Pursuing graduation at NID"], ["02", "Status", "Fresher — building a strong portfolio"], ["03", "Goal", "Grow into a successful designer & launch my own design studio"]];
+  return (
+    <section id="about" className="mx-auto max-w-6xl px-5 py-24">
+      <SectionHead num="01" kicker="About me" title={<>Designing with <span className="text-gradient">purpose</span></>} />
+      <div className="grid gap-10 md:grid-cols-2">
+        <div className="reveal space-y-5 text-lg leading-relaxed text-muted-foreground">
+          <p>I'm <span className="font-semibold text-foreground">Akash Kumar</span>, known creatively as <span className="font-semibold text-foreground">Luciy Dark</span> — a graphic designer driven by a deep passion for visual storytelling.</p>
+          <p>I approach every project with creative thinking, turning simple ideas into bold, memorable visuals. I'm a fast learner who keeps exploring new tools, trends and techniques.</p>
+          <p>Having completed my intermediate studies, I'm now pursuing graduation at NID while sharpening my graphic design craft every day.</p>
+        </div>
+        <div className="space-y-4">
+          {facts.map(([n, t, d]) => (
+            <div key={n} className="reveal glass flex gap-5 rounded-2xl p-6 transition hover:-translate-y-1 hover:glow">
+              <span className="text-gradient font-display text-4xl font-extrabold">{n}</span>
+              <div><h3 className="font-display font-semibold">{t}</h3><p className="text-sm text-muted-foreground">{d}</p></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const SKILLS = [
+  { i: PenTool, t: "Logo Designing", d: "Distinctive marks that capture a brand's identity." },
+  { i: ImageIcon, t: "Photo Editing", d: "Retouching, colour grading and clean enhancements." },
+  { i: Share2, t: "Social Media Post Designing", d: "Scroll-stopping posts tailored to each platform." },
+  { i: Layers, t: "Photo Blending", d: "Creative composites that merge images seamlessly." },
+  { i: Megaphone, t: "Advertisement Designing", d: "Persuasive ad creatives built to grab attention." },
+];
+
+function Skills() {
+  return (
+    <section id="skills" className="mx-auto max-w-6xl px-5 py-24">
+      <SectionHead num="02" kicker="My skills" title={<>What I <span className="text-gradient">create</span></>} />
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {SKILLS.map(({ i: I, t, d }, k) => (
+          <div key={t} className="reveal glass group relative overflow-hidden rounded-3xl p-7 transition duration-500 hover:-translate-y-2 hover:glow" style={{ transitionDelay: `${k * 60}ms` }}>
+            <div className="bg-brand absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-0 blur-3xl transition group-hover:opacity-60" />
+            <div className="bg-brand mb-6 grid h-14 w-14 place-items-center rounded-2xl transition group-hover:rotate-6 group-hover:scale-110"><I /></div>
+            <h3 className="font-display text-lg font-semibold">{t}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">{d}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const CATS = ["Logo Design", "Photo Editing", "Social Media Posts", "Advertisement Design"] as const;
+const GRADS = ["from-crimson to-violet", "from-violet to-electric", "from-electric to-crimson", "from-crimson via-background to-electric"];
+const PROJECTS = CATS.flatMap((c, ci) => Array.from({ length: 5 }, (_, i) => ({ id: `${ci}-${i}`, cat: c, title: `${c} ${String(i + 1).padStart(2, "0")}`, grad: GRADS[(ci + i) % 4] })));
+
+function Portfolio() {
+  const [filter, setFilter] = useState<string>("All");
+  const [view, setView] = useState<(typeof PROJECTS)[number] | null>(null);
+  const list = filter === "All" ? PROJECTS : PROJECTS.filter((p) => p.cat === filter);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setView(null);
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, []);
+  return (
+    <section id="portfolio" className="mx-auto max-w-6xl px-5 py-24">
+      <SectionHead num="03" kicker="Portfolio" title={<>Selected <span className="text-gradient">projects</span></>} />
+      <div className="reveal mb-10 flex flex-wrap gap-2">
+        {["All", ...CATS].map((c) => (
+          <button key={c} onClick={() => setFilter(c)} className={`rounded-full px-5 py-2 text-sm transition ${filter === c ? "bg-brand glow" : "glass hover:bg-foreground/10"}`}>{c}</button>
+        ))}
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((p, i) => (
+          <button key={p.id} onClick={() => setView(p)} className={`group relative aspect-[4/3] overflow-hidden rounded-3xl border border-border text-left animate-in fade-in zoom-in-95 duration-500 ${i % 5 === 0 ? "lg:row-span-2 lg:aspect-auto" : ""}`}>
+            <div className={`absolute inset-0 bg-gradient-to-br ${p.grad} opacity-60 transition duration-700 group-hover:scale-110 group-hover:opacity-90`} />
+            <div className="absolute inset-0 grid place-items-center font-display text-6xl font-extrabold text-foreground/10">LD</div>
+            <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-background/90 via-transparent p-6">
+              <span className="text-xs uppercase tracking-widest text-muted-foreground">{p.cat}</span>
+              <span className="font-display text-lg font-semibold">{p.title}</span>
+            </div>
+            <span className="glass absolute right-4 top-4 grid h-10 w-10 translate-y-2 place-items-center rounded-full opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100"><Eye className="h-4 w-4" /></span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-6 text-center text-sm text-muted-foreground">Project images coming soon — placeholders shown.</p>
+      {view && (
+        <div role="dialog" aria-modal className="fixed inset-0 z-[90] grid place-items-center bg-background/80 p-5 backdrop-blur-xl animate-in fade-in" onClick={() => setView(null)}>
+          <div className="glass relative w-full max-w-3xl overflow-hidden rounded-3xl animate-in zoom-in-95" onClick={(e) => e.stopPropagation()}>
+            <div className={`grid aspect-video place-items-center bg-gradient-to-br ${view.grad}`}><span className="font-display text-7xl font-extrabold text-foreground/20">LD</span></div>
+            <div className="p-6"><p className="text-xs uppercase tracking-widest text-muted-foreground">{view.cat}</p><h3 className="font-display text-2xl font-semibold">{view.title}</h3></div>
+            <button aria-label="Close" onClick={() => setView(null)} className="glass absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full"><X className="h-4 w-4" /></button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const SERVICES = [
+  { i: PenTool, t: "Custom Logo Design", d: "Unique, memorable logos crafted around your brand story." },
+  { i: ImageIcon, t: "Professional Photo Editing", d: "Retouching, background cleanup and colour correction." },
+  { i: Share2, t: "Social Media Post Design", d: "Consistent, engaging posts for Instagram, Facebook and more." },
+  { i: Megaphone, t: "Advertisement Design", d: "Eye-catching ads for print and digital campaigns." },
+  { i: BadgePercent, t: "Promotional Ad Design", d: "Offer banners, sale posters and launch creatives." },
+];
+
+function Services() {
+  return (
+    <section id="services" className="mx-auto max-w-6xl px-5 py-24">
+      <SectionHead num="04" kicker="Services" title={<>How I can <span className="text-gradient">help</span></>} />
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {SERVICES.map(({ i: I, t, d }, k) => (
+          <div key={t} className="reveal glass group flex flex-col rounded-3xl p-7 transition duration-500 hover:-translate-y-2 hover:border-violet/50 hover:glow">
+            <div className="mb-6 flex items-center justify-between"><I className="h-9 w-9 text-violet transition group-hover:text-electric" /><span className="font-display text-sm text-muted-foreground">0{k + 1}</span></div>
+            <h3 className="font-display text-lg font-semibold">{t}</h3>
+            <p className="mt-2 flex-1 text-sm text-muted-foreground">{d}</p>
+            <a href={`#contact`} onClick={() => sessionStorage.setItem("ld-service", t)} className="mt-6 inline-flex items-center gap-2 text-sm font-semibold transition group-hover:gap-3">Inquire now <ArrowUpRight className="h-4 w-4" /></a>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Why() {
+  const items = [[Lightbulb, "Creative Approach"], [Eye, "Attention to Detail"], [Zap, "Fast Learning"], [Sparkles, "Modern Design Concepts"], [Heart, "Passion for Creativity"], [ShieldCheck, "Commitment to Quality"]] as const;
+  return (
+    <section className="mx-auto max-w-6xl px-5 py-24">
+      <SectionHead num="05" kicker="Why choose me" title={<>Fresh eyes, <span className="text-gradient">full effort</span></>} />
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+        {items.map(([I, t]) => (
+          <div key={t} className="reveal glass rounded-2xl p-6 transition hover:bg-foreground/10">
+            <I className="mb-4 h-6 w-6 text-electric" /><h3 className="font-display text-sm font-semibold sm:text-base">{t}</h3>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const SOCIALS = [
+  { i: Instagram, l: "Instagram", h: "#" },
+  { i: Linkedin, l: "LinkedIn", h: "#" },
+  { i: Send, l: "WhatsApp", h: "https://wa.me/917275911437" },
+];
+
+function Contact() {
+  const [form, setForm] = useState({ name: "", email: "", msg: "" });
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    const onHash = () => { const s = sessionStorage.getItem("ld-service"); if (s) { setForm((f) => ({ ...f, msg: f.msg || `Hi Akash, I'm interested in ${s}.` })); sessionStorage.removeItem("ld-service"); } };
+    window.addEventListener("hashchange", onHash); return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = form.name.trim(), email = form.email.trim(), msg = form.msg.trim();
+    if (!name || name.length > 100) return setErr("Please enter your name.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr("Please enter a valid email.");
+    if (!msg || msg.length > 2000) return setErr("Please describe your project.");
+    setErr("");
+    const body = `Name: ${name}\nEmail: ${email}\n\n${msg}`;
+    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(`Project inquiry from ${name}`)}&body=${encodeURIComponent(body)}`;
+  };
+  const input = "w-full rounded-xl border border-input bg-background/40 px-4 py-3 outline-none transition focus:border-violet focus:glow";
+  return (
+    <section id="contact" className="mx-auto max-w-6xl px-5 py-24">
+      <SectionHead num="06" kicker="Contact" title={<>Let's build <span className="text-gradient">something bold</span></>} />
+      <div className="grid gap-8 md:grid-cols-[1fr_1.3fr]">
+        <div className="reveal space-y-4">
+          <a href={`mailto:${EMAIL}`} className="glass flex items-center gap-4 rounded-2xl p-5 transition hover:glow"><Mail className="text-violet" /><span className="min-w-0 truncate">{EMAIL}</span></a>
+          <a href="tel:+917275911437" className="glass flex items-center gap-4 rounded-2xl p-5 transition hover:glow"><Phone className="text-electric" />{PHONE}</a>
+          <div className="glass flex items-center gap-4 rounded-2xl p-5 text-muted-foreground"><span className="font-display font-bold text-foreground">Bē</span>Behance — coming soon</div>
+          <div className="flex gap-3 pt-2">
+            {SOCIALS.map(({ i: I, l, h }) => (
+              <a key={l} href={h} aria-label={l} className="glass grid h-12 w-12 place-items-center rounded-full transition hover:bg-brand hover:scale-110"><I className="h-5 w-5" /></a>
+            ))}
+          </div>
+        </div>
+        <form onSubmit={submit} className="reveal glass space-y-4 rounded-3xl p-7" noValidate>
+          <input className={input} placeholder="Your name" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-label="Name" />
+          <input className={input} type="email" placeholder="Your email" maxLength={255} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} aria-label="Email" />
+          <textarea className={`${input} min-h-36 resize-y`} placeholder="Tell me about your project" maxLength={2000} value={form.msg} onChange={(e) => setForm({ ...form, msg: e.target.value })} aria-label="Project description" />
+          {err && <p className="text-sm text-destructive">{err}</p>}
+          <button className="bg-brand glow w-full rounded-full py-3.5 font-semibold transition hover:scale-[1.02]">Send Message</button>
+        </form>
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="mt-10 border-t border-border">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-3">
+        <div><p className="font-display text-2xl font-extrabold">LUCIY <span className="text-gradient">DARK</span></p><p className="mt-2 text-muted-foreground">Creative Vision. Powerful Designs.</p></div>
+        <ul className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">{NAV.map((n) => <li key={n}><a href={`#${n.toLowerCase()}`} className="hover:text-foreground">{n}</a></li>)}</ul>
+        <div className="space-y-2 text-sm text-muted-foreground">
+          <p>{EMAIL}</p><p>{PHONE}</p>
+          <div className="flex gap-3 pt-2">{SOCIALS.map(({ i: I, l, h }) => <a key={l} href={h} aria-label={l} className="hover:text-foreground"><I className="h-5 w-5" /></a>)}</div>
+        </div>
+      </div>
+      <p className="border-t border-border py-6 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Luciy Dark — Akash Kumar. All rights reserved.</p>
+    </footer>
+  );
+}
+
+function Index() {
+  useReveal();
+  return (
+    <div className="relative animate-in fade-in duration-700">
+      <Background /><Cursor /><Nav />
+      <main><Hero /><About /><Skills /><Portfolio /><Services /><Why /><Contact /></main>
+      <Footer />
     </div>
   );
 }
