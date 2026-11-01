@@ -120,7 +120,7 @@ function Typewriter() {
   const [text, setText] = useState("");
   const [idx, setIdx] = useState(0);
   useEffect(() => {
-    const word = ROLES[idx % ROLES.length];
+    const word = ROLES[idx % ROLES.length] ?? "";
     let i = 0, del = false;
     let t = window.setTimeout(function step() {
       if (!del) {
