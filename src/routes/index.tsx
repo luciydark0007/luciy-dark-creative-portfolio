@@ -4,6 +4,7 @@ import {
   PenTool, ImageIcon, Share2, Layers, Megaphone, BadgePercent, Sparkles, Eye, Zap,
   Lightbulb, Heart, ShieldCheck, Mail, Phone, Menu, X, Camera, ArrowUpRight, Instagram, Linkedin, Send,
 } from "lucide-react";
+import profileImg from "@/assets/profile.png.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -138,9 +139,9 @@ function Typewriter() {
 }
 
 function ProfilePhoto() {
-  const [src, setSrc] = useState<string | null>(null);
+  const [src, setSrc] = useState<string>(profileImg.url);
   const wrap = useRef<HTMLDivElement>(null);
-  useEffect(() => { setSrc(localStorage.getItem("ld-profile")); }, []);
+  useEffect(() => { const v = localStorage.getItem("ld-profile"); if (v) setSrc(v); }, []);
   const onFile = (f?: File) => {
     if (!f) return;
     const r = new FileReader();
@@ -156,18 +157,13 @@ function ProfilePhoto() {
   };
   const reset = () => { if (wrap.current) wrap.current.style.transform = ""; };
   return (
-    <div className="relative mx-auto aspect-[4/5] w-full max-w-sm">
-      <div className="animate-spin-slow absolute -inset-7 rounded-full border border-dashed border-violet/40" />
-      <div className="bg-brand animate-spin-slow absolute -inset-1 rounded-[2rem] opacity-70 blur-md" />
+    <div className="relative mx-auto aspect-square w-full max-w-xs sm:max-w-sm">
+      <div className="animate-spin-slow absolute -inset-6 rounded-full border border-dashed border-violet/40" />
+      <div className="bg-brand absolute -inset-1 rounded-full opacity-70 blur-md" />
       <div ref={wrap} onMouseMove={tilt} onMouseLeave={reset} className="h-full transition-transform duration-300 will-change-transform">
-        <label className="glass group relative flex h-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-background/80">
-          {src ? <img src={src} alt="Akash Kumar, graphic designer" className="h-full w-full object-cover" /> : (
-            <div className="text-center text-muted-foreground">
-              <div className="bg-brand glow mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full"><Camera className="text-foreground" /></div>
-              <p className="font-display text-sm">Upload profile photo</p>
-            </div>
-          )}
-          <span className="glass absolute bottom-4 rounded-full px-4 py-1.5 text-xs opacity-0 transition group-hover:opacity-100">{src ? "Replace photo" : "Choose image"}</span>
+        <label className="glass group relative flex h-full cursor-pointer items-center justify-center overflow-hidden rounded-full bg-background/80">
+          <img src={src} alt="Luciy Dark — Devil Service logo" className="h-full w-full object-cover" />
+          <span className="glass absolute bottom-6 rounded-full px-4 py-1.5 text-xs opacity-0 transition group-hover:opacity-100">Replace photo</span>
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
         </label>
       </div>
