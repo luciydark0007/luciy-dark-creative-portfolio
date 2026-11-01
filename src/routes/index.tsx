@@ -114,8 +114,32 @@ function SectionHead({ num, kicker, title }: { num: string; kicker: string; titl
   );
 }
 
+const ROLES = ["Logo Designer", "Photo Editor", "Visual Storyteller", "Brand Creator"];
+
+function Typewriter() {
+  const [text, setText] = useState("");
+  const [idx, setIdx] = useState(0);
+  useEffect(() => {
+    const word = ROLES[idx % ROLES.length] ?? "";
+    let i = 0, del = false;
+    let t = window.setTimeout(function step() {
+      if (!del) {
+        i++; setText(word.slice(0, i));
+        if (i === word.length) { del = true; t = window.setTimeout(step, 1600); return; }
+      } else {
+        i--; setText(word.slice(0, i));
+        if (i === 0) { setIdx((v) => v + 1); return; }
+      }
+      t = window.setTimeout(step, del ? 45 : 90);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [idx]);
+  return <span className="text-gradient">{text}<span className="animate-pulse text-foreground">|</span></span>;
+}
+
 function ProfilePhoto() {
   const [src, setSrc] = useState<string | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
   useEffect(() => { setSrc(localStorage.getItem("ld-profile")); }, []);
   const onFile = (f?: File) => {
     if (!f) return;
@@ -123,42 +147,73 @@ function ProfilePhoto() {
     r.onload = () => { const v = r.result as string; setSrc(v); try { localStorage.setItem("ld-profile", v); } catch { /* too large */ } };
     r.readAsDataURL(f);
   };
+  const tilt = (e: React.MouseEvent) => {
+    const el = wrap.current; if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    el.style.transform = `perspective(900px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg)`;
+  };
+  const reset = () => { if (wrap.current) wrap.current.style.transform = ""; };
   return (
     <div className="relative mx-auto aspect-[4/5] w-full max-w-sm">
+      <div className="animate-spin-slow absolute -inset-7 rounded-full border border-dashed border-violet/40" />
       <div className="bg-brand animate-spin-slow absolute -inset-1 rounded-[2rem] opacity-70 blur-md" />
-      <label className="glass group relative flex h-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-background/80">
-        {src ? <img src={src} alt="Akash Kumar, graphic designer" className="h-full w-full object-cover" /> : (
-          <div className="text-center text-muted-foreground">
-            <div className="bg-brand glow mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full"><Camera className="text-foreground" /></div>
-            <p className="font-display text-sm">Upload profile photo</p>
-          </div>
-        )}
-        <span className="glass absolute bottom-4 rounded-full px-4 py-1.5 text-xs opacity-0 transition group-hover:opacity-100">{src ? "Replace photo" : "Choose image"}</span>
-        <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
-      </label>
-      <div className="glass absolute -left-4 bottom-10 rounded-2xl px-4 py-3 text-xs"><span className="text-gradient font-display font-bold">Graphic</span><br />Designer</div>
+      <div ref={wrap} onMouseMove={tilt} onMouseLeave={reset} className="h-full transition-transform duration-300 will-change-transform">
+        <label className="glass group relative flex h-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-background/80">
+          {src ? <img src={src} alt="Akash Kumar, graphic designer" className="h-full w-full object-cover" /> : (
+            <div className="text-center text-muted-foreground">
+              <div className="bg-brand glow mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full"><Camera className="text-foreground" /></div>
+              <p className="font-display text-sm">Upload profile photo</p>
+            </div>
+          )}
+          <span className="glass absolute bottom-4 rounded-full px-4 py-1.5 text-xs opacity-0 transition group-hover:opacity-100">{src ? "Replace photo" : "Choose image"}</span>
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
+        </label>
+      </div>
+      <div className="glass animate-floaty absolute -left-4 bottom-10 rounded-2xl px-4 py-3 text-xs"><span className="text-gradient font-display font-bold">Graphic</span><br />Designer</div>
+      <div className="glass animate-floaty absolute -right-3 top-8 rounded-2xl px-4 py-3 text-xs [animation-delay:-6s]"><span className="text-gradient font-display font-bold">Creative</span><br />Mind</div>
     </div>
   );
 }
 
+const TICKER = ["Logo Design", "Photo Editing", "Social Media Posts", "Advertisement Design", "Photo Blending", "Brand Identity"];
+
 function Hero() {
   return (
-    <section id="home" className="relative mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-5 pb-16 pt-32 md:grid-cols-[1.2fr_1fr]">
+    <section id="home" className="relative mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-5 pb-28 pt-32 md:grid-cols-[1.2fr_1fr]">
       <div className="absolute inset-x-5 top-24 hidden justify-between text-[10px] uppercase tracking-[0.3em] text-muted-foreground md:flex">
         <span>Luciy Dark</span><span>2026</span><span>Portfolio</span>
       </div>
       <div className="reveal">
         <p className="mb-4 inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-xs uppercase tracking-[0.25em]"><Sparkles className="h-3.5 w-3.5 text-violet" /> Luciy Dark</p>
         <h1 className="text-4xl font-extrabold uppercase leading-[1.05] sm:text-6xl lg:text-7xl">Hello, I'm<br /><span className="text-gradient">Akash Kumar</span></h1>
-        <p className="mt-5 font-display text-lg text-muted-foreground">Creative Graphic Designer</p>
+        <p className="mt-5 font-display text-lg text-muted-foreground">Creative <Typewriter /></p>
         <p className="mt-4 max-w-lg text-xl font-semibold">Turning Creative Ideas Into Powerful Visual Experiences.</p>
         <p className="mt-3 max-w-lg text-muted-foreground">I design logos, edit and blend photos, and craft social media and advertising creatives that help brands stand out.</p>
         <div className="mt-8 flex flex-wrap gap-4">
           <a href="#portfolio" className="bg-brand glow inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold transition hover:scale-105">Explore My Work <ArrowUpRight className="h-4 w-4" /></a>
           <a href="#contact" className="glass rounded-full px-7 py-3.5 font-semibold transition hover:bg-foreground/10">Contact Me</a>
         </div>
+        <div className="mt-10 flex gap-8 sm:gap-12">
+          {[["5+", "Design Skills"], ["2026", "Portfolio"], ["100%", "Passion"]].map(([v, l]) => (
+            <div key={l}>
+              <p className="text-gradient font-display text-2xl font-extrabold sm:text-3xl">{v}</p>
+              <p className="mt-1 text-[10px] uppercase tracking-[0.25em] text-muted-foreground">{l}</p>
+            </div>
+          ))}
+        </div>
       </div>
       <div className="reveal"><ProfilePhoto /></div>
+      <div className="absolute inset-x-0 bottom-0 overflow-hidden border-y border-border py-3">
+        <div className="animate-marquee flex w-max whitespace-nowrap font-display text-xs uppercase tracking-[0.3em] text-muted-foreground">
+          {[0, 1].map((k) => (
+            <span key={k} className="flex items-center">
+              {TICKER.map((s) => <span key={s} className="flex items-center gap-8 pr-8">{s}<Sparkles className="h-3 w-3 text-violet" /></span>)}
+            </span>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

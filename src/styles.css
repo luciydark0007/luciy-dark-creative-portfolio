@@ -106,9 +106,11 @@
 @keyframes floaty { 0%,100% { transform: translate(0,0); } 50% { transform: translate(20px,-30px); } }
 @keyframes rise { from { transform: translateY(100vh); opacity: 0; } 10% { opacity: .8; } to { transform: translateY(-10vh); opacity: 0; } }
 @keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @utility animate-floaty { animation: floaty 12s ease-in-out infinite; }
 @utility animate-rise { animation: rise linear infinite; }
 @utility animate-spin-slow { animation: spin-slow 18s linear infinite; }
+@utility animate-marquee { animation: marquee 26s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
