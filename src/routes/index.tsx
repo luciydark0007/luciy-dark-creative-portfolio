@@ -366,15 +366,27 @@ function Contact() {
     const onHash = () => { const s = sessionStorage.getItem("ld-service"); if (s) { setForm((f) => ({ ...f, msg: f.msg || `Hi Akash, I'm interested in ${s}.` })); sessionStorage.removeItem("ld-service"); } };
     window.addEventListener("hashchange", onHash); return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  const submit = (e: React.FormEvent) => {
+  const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const name = form.name.trim(), email = form.email.trim(), msg = form.msg.trim();
     if (!name || name.length > 100) return setErr("Please enter your name.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr("Please enter a valid email.");
     if (!msg || msg.length > 2000) return setErr("Please describe your project.");
-    setErr("");
-    const body = `Name: ${name}\nEmail: ${email}\n\n${msg}`;
-    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(`Project inquiry from ${name}`)}&body=${encodeURIComponent(body)}`;
+    setErr(""); setStatus("sending");
+    try {
+      const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          service_id: "service_z9m0uiy", template_id: "template_872mi6r", user_id: "ilimmXWBCyLlHwEUO",
+          template_params: { name, from_name: name, email, from_email: email, reply_to: email, message: msg, title: `Project inquiry from ${name}` },
+        }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      setStatus("sent"); setForm({ name: "", email: "", msg: "" });
+    } catch {
+      setStatus("idle"); setErr("Couldn't send your message. Please try again or email me directly.");
+    }
   };
   const input = "w-full rounded-xl border border-input bg-background/40 px-4 py-3 outline-none transition focus:border-violet focus:glow";
   return (
@@ -396,7 +408,8 @@ function Contact() {
           <input className={input} type="email" placeholder="Your email" maxLength={255} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} aria-label="Email" />
           <textarea className={`${input} min-h-36 resize-y`} placeholder="Tell me about your project" maxLength={2000} value={form.msg} onChange={(e) => setForm({ ...form, msg: e.target.value })} aria-label="Project description" />
           {err && <p className="text-sm text-destructive">{err}</p>}
-          <button className="bg-brand glow w-full rounded-full py-3.5 font-semibold transition hover:scale-[1.02]">Send Message</button>
+          {status === "sent" && <p className="text-sm text-electric">Thank you! Akash will get back to you shortly.</p>}
+          <button disabled={status === "sending"} className="bg-brand glow w-full rounded-full py-3.5 font-semibold transition hover:scale-[1.02] disabled:opacity-60">{status === "sending" ? "Sending…" : "Send Message"}</button>
         </form>
       </div>
     </section>
