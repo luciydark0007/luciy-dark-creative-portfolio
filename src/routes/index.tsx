@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   PenTool, ImageIcon, Share2, Layers, Megaphone, BadgePercent, Sparkles, Eye, Zap,
   Lightbulb, Heart, ShieldCheck, Mail, Phone, Menu, X, Camera, ArrowUpRight, Instagram, Linkedin, Send,
+  Plus, Trash2,
 } from "lucide-react";
 import profileImg from "@/assets/profile.png.asset.json";
 
@@ -268,40 +269,124 @@ const CATS = ["Logo Design", "Photo Editing", "Social Media Posts", "Advertiseme
 const GRADS = ["from-crimson to-violet", "from-violet to-electric", "from-electric to-crimson", "from-crimson via-background to-electric"];
 const PROJECTS = CATS.flatMap((c, ci) => Array.from({ length: 5 }, (_, i) => ({ id: `${ci}-${i}`, cat: c, title: `${c} ${String(i + 1).padStart(2, "0")}`, grad: GRADS[(ci + i) % 4] })));
 
+type CustomPhoto = { id: string; cat: string; title: string; img: string };
+type Tile = (typeof PROJECTS)[number] | CustomPhoto;
+const PHOTOS_KEY = "luciy-portfolio-photos";
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+    img.src = url;
+  });
+}
+
+
 function Portfolio() {
   const [filter, setFilter] = useState<string>("All");
-  const [view, setView] = useState<(typeof PROJECTS)[number] | null>(null);
-  const list = filter === "All" ? PROJECTS : PROJECTS.filter((p) => p.cat === filter);
+  const [view, setView] = useState<Tile | null>(null);
+  const [custom, setCustom] = useState<CustomPhoto[]>([]);
+  const [uploadErr, setUploadErr] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(PHOTOS_KEY);
+      if (raw) setCustom(JSON.parse(raw) as CustomPhoto[]);
+    } catch { /* ignore corrupt data */ }
+  }, []);
+
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && setView(null);
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, []);
+
+  const persist = (next: CustomPhoto[]) => {
+    setCustom(next);
+    try {
+      localStorage.setItem(PHOTOS_KEY, JSON.stringify(next));
+      setUploadErr(null);
+    } catch {
+      setUploadErr("Storage is full — try fewer or smaller images.");
+    }
+  };
+
+  const onFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const cat = filter === "All" ? "Logo Design" : filter;
+    const added: CustomPhoto[] = [];
+    for (const f of Array.from(files)) {
+      try {
+        const img = await fileToDataUrl(f);
+        added.push({ id: `u-${Date.now()}-${added.length}`, cat, title: f.name.replace(/\.[^.]+$/, "") || "My work", img });
+      } catch { /* skip unreadable files */ }
+    }
+    if (added.length) persist([...custom, ...added]);
+  };
+
+  const all: Tile[] = [...custom, ...PROJECTS];
+  const list = filter === "All" ? all : all.filter((p) => p.cat === filter);
+
   return (
     <section id="portfolio" className="mx-auto max-w-6xl px-5 py-24">
       <SectionHead num="03" kicker="Portfolio" title={<>Selected <span className="text-gradient">projects</span></>} />
-      <div className="reveal mb-10 flex flex-wrap gap-2">
+      <div className="reveal mb-10 flex flex-wrap items-center gap-2">
         {["All", ...CATS].map((c) => (
           <button key={c} onClick={() => setFilter(c)} className={`rounded-full px-5 py-2 text-sm transition ${filter === c ? "bg-brand glow" : "glass hover:bg-foreground/10"}`}>{c}</button>
         ))}
+        <button onClick={() => fileRef.current?.click()} className="glass flex items-center gap-2 rounded-full px-5 py-2 text-sm text-violet transition hover:bg-foreground/10 hover:glow">
+          <Plus className="h-4 w-4" /> Add photos
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} />
       </div>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((p, i) => (
           <button key={p.id} onClick={() => setView(p)} className={`group relative aspect-[4/3] overflow-hidden rounded-3xl border border-border text-left animate-in fade-in zoom-in-95 duration-500 ${i % 5 === 0 ? "lg:row-span-2 lg:aspect-auto" : ""}`}>
-            <div className={`absolute inset-0 bg-gradient-to-br ${p.grad} opacity-60 transition duration-700 group-hover:scale-110 group-hover:opacity-90`} />
-            <div className="absolute inset-0 grid place-items-center font-display text-6xl font-extrabold text-foreground/10">LD</div>
+            {"img" in p ? (
+              <img src={p.img} alt={p.title} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />
+            ) : (
+              <>
+                <div className={`absolute inset-0 bg-gradient-to-br ${p.grad} opacity-60 transition duration-700 group-hover:scale-110 group-hover:opacity-90`} />
+                <div className="absolute inset-0 grid place-items-center font-display text-6xl font-extrabold text-foreground/10">LD</div>
+              </>
+            )}
             <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-background/90 via-transparent p-6">
               <span className="text-xs uppercase tracking-widest text-muted-foreground">{p.cat}</span>
               <span className="font-display text-lg font-semibold">{p.title}</span>
             </div>
             <span className="glass absolute right-4 top-4 grid h-10 w-10 translate-y-2 place-items-center rounded-full opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100"><Eye className="h-4 w-4" /></span>
+            {"img" in p && (
+              <span
+                role="button"
+                aria-label={`Delete ${p.title}`}
+                onClick={(e) => { e.stopPropagation(); persist(custom.filter((c) => c.id !== p.id)); }}
+                className="glass absolute left-4 top-4 z-10 grid h-10 w-10 translate-y-2 place-items-center rounded-full text-destructive opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100"
+              ><Trash2 className="h-4 w-4" /></span>
+            )}
           </button>
         ))}
       </div>
-      <p className="mt-6 text-center text-sm text-muted-foreground">Project images coming soon — placeholders shown.</p>
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        {uploadErr ?? "Photos you add are saved only in this browser — send me your images to show them to every visitor."}
+      </p>
       {view && (
         <div role="dialog" aria-modal className="fixed inset-0 z-[90] grid place-items-center bg-background/80 p-5 backdrop-blur-xl animate-in fade-in" onClick={() => setView(null)}>
           <div className="glass relative w-full max-w-3xl overflow-hidden rounded-3xl animate-in zoom-in-95" onClick={(e) => e.stopPropagation()}>
-            <div className={`grid aspect-video place-items-center bg-gradient-to-br ${view.grad}`}><span className="font-display text-7xl font-extrabold text-foreground/20">LD</span></div>
+            {"img" in view ? (
+              <img src={view.img} alt={view.title} className="max-h-[70vh] w-full object-contain" />
+            ) : (
+              <div className={`grid aspect-video place-items-center bg-gradient-to-br ${view.grad}`}><span className="font-display text-7xl font-extrabold text-foreground/20">LD</span></div>
+            )}
             <div className="p-6"><p className="text-xs uppercase tracking-widest text-muted-foreground">{view.cat}</p><h3 className="font-display text-2xl font-semibold">{view.title}</h3></div>
             <button aria-label="Close" onClick={() => setView(null)} className="glass absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full"><X className="h-4 w-4" /></button>
           </div>
