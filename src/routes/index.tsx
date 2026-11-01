@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   PenTool, ImageIcon, Share2, Layers, Megaphone, BadgePercent, Sparkles, Eye, Zap,
   Lightbulb, Heart, ShieldCheck, Mail, Phone, Menu, X, Camera, ArrowUpRight, Instagram, Linkedin, Send,
+  Plus, Trash2,
 } from "lucide-react";
 import profileImg from "@/assets/profile.png.asset.json";
 
@@ -267,6 +268,29 @@ function Skills() {
 const CATS = ["Logo Design", "Photo Editing", "Social Media Posts", "Advertisement Design"] as const;
 const GRADS = ["from-crimson to-violet", "from-violet to-electric", "from-electric to-crimson", "from-crimson via-background to-electric"];
 const PROJECTS = CATS.flatMap((c, ci) => Array.from({ length: 5 }, (_, i) => ({ id: `${ci}-${i}`, cat: c, title: `${c} ${String(i + 1).padStart(2, "0")}`, grad: GRADS[(ci + i) % 4] })));
+
+type CustomPhoto = { id: string; cat: string; title: string; img: string };
+type Tile = (typeof PROJECTS)[number] | CustomPhoto;
+const PHOTOS_KEY = "luciy-portfolio-photos";
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+    img.src = url;
+  });
+}
+
 
 function Portfolio() {
   const [filter, setFilter] = useState<string>("All");
