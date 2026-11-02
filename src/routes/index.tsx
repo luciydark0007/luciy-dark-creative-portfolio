@@ -3,9 +3,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   PenTool, ImageIcon, Share2, Layers, Megaphone, BadgePercent, Sparkles, Eye, Zap,
   Lightbulb, Heart, ShieldCheck, Mail, Phone, Menu, X, Camera, ArrowUpRight, Instagram, Linkedin, Send,
-  Plus, Trash2,
+  Plus, Trash2, Pencil,
 } from "lucide-react";
 import profileImg from "@/assets/profile.png.asset.json";
+import { Button } from "@/components/ui/button";
+import * as Dialog from "@radix-ui/react-dialog";
+import { DEFAULT_PROJECTS, PORTFOLIO_CATEGORIES, editProject, deleteProject, type PortfolioProject } from "@/lib/portfolio";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -265,13 +268,10 @@ function Skills() {
   );
 }
 
-const CATS = ["Logo Design", "Photo Editing", "Social Media Posts", "Advertisement Design"] as const;
-const GRADS = ["from-crimson to-violet", "from-violet to-electric", "from-electric to-crimson", "from-crimson via-background to-electric"];
-const PROJECTS = CATS.flatMap((c, ci) => Array.from({ length: 5 }, (_, i) => ({ id: `${ci}-${i}`, cat: c, title: `${c} ${String(i + 1).padStart(2, "0")}`, grad: GRADS[(ci + i) % 4] })));
-
-type CustomPhoto = { id: string; cat: string; title: string; img: string };
-type Tile = (typeof PROJECTS)[number] | CustomPhoto;
+const CATS = PORTFOLIO_CATEGORIES;
+type Tile = PortfolioProject;
 const PHOTOS_KEY = "luciy-portfolio-photos";
+const PROJECTS_KEY = "luciy-portfolio-projects";
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -295,14 +295,19 @@ function fileToDataUrl(file: File): Promise<string> {
 function Portfolio() {
   const [filter, setFilter] = useState<string>("All");
   const [view, setView] = useState<Tile | null>(null);
-  const [custom, setCustom] = useState<CustomPhoto[]>([]);
+  const [projects, setProjects] = useState<Tile[]>(DEFAULT_PROJECTS);
+  const [editing, setEditing] = useState<Tile | null>(null);
+  const [deleting, setDeleting] = useState<Tile | null>(null);
+  const [replacing, setReplacing] = useState(false);
   const [uploadErr, setUploadErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     try {
+      const saved = localStorage.getItem(PROJECTS_KEY);
       const raw = localStorage.getItem(PHOTOS_KEY);
-      if (raw) setCustom(JSON.parse(raw) as CustomPhoto[]);
+      const parsed: unknown = saved ? JSON.parse(saved) : raw ? [...JSON.parse(raw), ...DEFAULT_PROJECTS] : DEFAULT_PROJECTS;
+      if (Array.isArray(parsed) && parsed.every((p) => p && typeof p.id === "string" && typeof p.title === "string" && typeof p.cat === "string")) setProjects(parsed);
     } catch { /* ignore corrupt data */ }
   }, []);
 
@@ -311,30 +316,33 @@ function Portfolio() {
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, []);
 
-  const persist = (next: CustomPhoto[]) => {
-    setCustom(next);
+  const persist = (next: Tile[]) => {
     try {
-      localStorage.setItem(PHOTOS_KEY, JSON.stringify(next));
+      localStorage.setItem(PROJECTS_KEY, JSON.stringify(next));
+      localStorage.removeItem(PHOTOS_KEY);
+      setProjects(next);
       setUploadErr(null);
+      return true;
     } catch {
       setUploadErr("Storage is full — try fewer or smaller images.");
+      return false;
     }
   };
 
   const onFiles = async (files: FileList | null) => {
     if (!files?.length) return;
     const cat = filter === "All" ? "Logo Design" : filter;
-    const added: CustomPhoto[] = [];
+    const added: Tile[] = [];
     for (const f of Array.from(files)) {
       try {
         const img = await fileToDataUrl(f);
         added.push({ id: `u-${Date.now()}-${added.length}`, cat, title: f.name.replace(/\.[^.]+$/, "") || "My work", img });
       } catch { /* skip unreadable files */ }
     }
-    if (added.length) persist([...custom, ...added]);
+    if (added.length) persist([...projects, ...added]);
   };
 
-  const all: Tile[] = [...custom, ...PROJECTS];
+  const all = projects;
   const list = filter === "All" ? all : all.filter((p) => p.cat === filter);
 
   return (
@@ -351,8 +359,8 @@ function Portfolio() {
       </div>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((p, i) => (
-          <button key={p.id} onClick={() => setView(p)} className={`group relative aspect-[4/3] overflow-hidden rounded-3xl border border-border text-left animate-in fade-in zoom-in-95 duration-500 ${i % 5 === 0 ? "lg:row-span-2 lg:aspect-auto" : ""}`}>
-            {"img" in p ? (
+          <article key={p.id} className={`group relative aspect-[4/3] overflow-hidden rounded-3xl border border-border text-left animate-in fade-in zoom-in-95 duration-500 ${i % 5 === 0 ? "lg:row-span-2 lg:aspect-auto" : ""}`}>
+            {p.img ? (
               <img src={p.img} alt={p.title} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />
             ) : (
               <>
@@ -364,30 +372,55 @@ function Portfolio() {
               <span className="text-xs uppercase tracking-widest text-muted-foreground">{p.cat}</span>
               <span className="font-display text-lg font-semibold">{p.title}</span>
             </div>
-            <span className="glass absolute right-4 top-4 grid h-10 w-10 translate-y-2 place-items-center rounded-full opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100"><Eye className="h-4 w-4" /></span>
-            {"img" in p && (
-              <span
-                role="button"
-                aria-label={`Delete ${p.title}`}
-                onClick={(e) => { e.stopPropagation(); persist(custom.filter((c) => c.id !== p.id)); }}
-                className="glass absolute left-4 top-4 z-10 grid h-10 w-10 translate-y-2 place-items-center rounded-full text-destructive opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100"
-              ><Trash2 className="h-4 w-4" /></span>
-            )}
-          </button>
+            <Button aria-label={`View ${p.title}`} onClick={() => setView(p)} className="absolute inset-0 h-full w-full rounded-3xl" />
+            <div className="absolute right-3 top-3 z-10 flex gap-2">
+              <Button aria-label={`Edit ${p.title}`} title="Edit project" onClick={() => { setUploadErr(null); setEditing({ ...p }); }} className="glass h-10 w-10 rounded-full"><Pencil className="h-4 w-4" /></Button>
+              <Button aria-label={`Delete ${p.title}`} title="Delete project" onClick={() => { setUploadErr(null); setDeleting(p); }} className="glass h-10 w-10 rounded-full text-destructive"><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          </article>
         ))}
       </div>
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        {uploadErr ?? "Photos you add are saved only in this browser — send me your images to show them to every visitor."}
+        {uploadErr ?? "Project changes are saved only in this browser."}
       </p>
+      <Dialog.Root open={Boolean(editing)} onOpenChange={(open) => { if (!open) setEditing(null); }}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[90] bg-background/80 backdrop-blur-xl" />
+          <Dialog.Content className="glass fixed left-1/2 top-1/2 z-[91] max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg p-6">
+            <Dialog.Title className="font-display text-2xl font-semibold">Edit project</Dialog.Title>
+            <Dialog.Description className="sr-only">Update project details and photo.</Dialog.Description>
+            {editing && <form className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); if (editing.title.trim() && persist(editProject(projects, editing))) setEditing(null); }}>
+              <label className="block text-sm">Title<input autoFocus required maxLength={120} value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} className="mt-2 w-full rounded-lg border border-border bg-background p-3 text-foreground" /></label>
+              <label className="block text-sm">Category<select value={editing.cat} onChange={(e) => setEditing({ ...editing, cat: e.target.value })} className="mt-2 w-full rounded-lg border border-border bg-background p-3 text-foreground">{CATS.map((cat) => <option key={cat}>{cat}</option>)}</select></label>
+              <label className="block text-sm">Description<textarea maxLength={2000} rows={3} value={editing.description ?? ""} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className="mt-2 w-full resize-y rounded-lg border border-border bg-background p-3 text-foreground" /></label>
+              {editing.img && <img src={editing.img} alt={editing.title} className="h-36 w-full rounded-lg object-contain" />}
+              <label className="block text-sm">Photo<input type="file" accept="image/*" disabled={replacing} className="mt-2 block w-full text-sm" onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; setReplacing(true); try { const img = await fileToDataUrl(file); setEditing((current) => current ? { ...current, img } : null); } catch { setUploadErr("This image could not be opened. Please choose another."); } finally { setReplacing(false); } }} /></label>
+              {uploadErr && <p role="alert" className="text-sm text-destructive">{uploadErr}</p>}
+              <div className="flex justify-end gap-3"><Button onClick={() => setEditing(null)} className="glass rounded-lg px-4 py-2">Cancel</Button><Button type="submit" disabled={replacing || !editing.title.trim()} className="bg-brand rounded-lg px-4 py-2">{replacing ? "Loading photo…" : "Save changes"}</Button></div>
+            </form>}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+      <Dialog.Root open={Boolean(deleting)} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[90] bg-background/80 backdrop-blur-xl" />
+          <Dialog.Content className="glass fixed left-1/2 top-1/2 z-[91] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg p-6">
+            <Dialog.Title className="font-display text-xl font-semibold">Delete project?</Dialog.Title>
+            <Dialog.Description className="mt-3 break-words text-sm text-muted-foreground">“{deleting?.title}” will be removed. This cannot be undone.</Dialog.Description>
+            {uploadErr && <p role="alert" className="mt-3 text-sm text-destructive">{uploadErr}</p>}
+            <div className="mt-6 flex justify-end gap-3"><Button onClick={() => setDeleting(null)} className="glass rounded-lg px-4 py-2">Cancel</Button><Button onClick={() => { if (deleting && persist(deleteProject(projects, deleting.id))) setDeleting(null); }} className="rounded-lg bg-destructive px-4 py-2 text-destructive-foreground">Delete project</Button></div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
       {view && (
         <div role="dialog" aria-modal className="fixed inset-0 z-[90] grid place-items-center bg-background/80 p-5 backdrop-blur-xl animate-in fade-in" onClick={() => setView(null)}>
           <div className="glass relative w-full max-w-3xl overflow-hidden rounded-3xl animate-in zoom-in-95" onClick={(e) => e.stopPropagation()}>
-            {"img" in view ? (
+            {view.img ? (
               <img src={view.img} alt={view.title} className="max-h-[70vh] w-full object-contain" />
             ) : (
               <div className={`grid aspect-video place-items-center bg-gradient-to-br ${view.grad}`}><span className="font-display text-7xl font-extrabold text-foreground/20">LD</span></div>
             )}
-            <div className="p-6"><p className="text-xs uppercase tracking-widest text-muted-foreground">{view.cat}</p><h3 className="font-display text-2xl font-semibold">{view.title}</h3></div>
+            <div className="break-words p-6"><p className="text-xs uppercase tracking-widest text-muted-foreground">{view.cat}</p><h3 className="font-display text-2xl font-semibold">{view.title}</h3>{view.description && <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">{view.description}</p>}</div>
             <button aria-label="Close" onClick={() => setView(null)} className="glass absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full"><X className="h-4 w-4" /></button>
           </div>
         </div>
