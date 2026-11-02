@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   PenTool, ImageIcon, Share2, Layers, Megaphone, BadgePercent, Sparkles, Eye, Zap,
   Lightbulb, Heart, ShieldCheck, Mail, Phone, Menu, X, Camera, ArrowUpRight, Instagram, Linkedin, Send,
-  Plus, Trash2, Pencil,
+  Plus, Trash2, Pencil, Briefcase,
 } from "lucide-react";
 import profileImg from "@/assets/profile.png.asset.json";
 import { Button } from "@/components/ui/button";
@@ -193,6 +193,7 @@ function Hero() {
         <p className="mt-3 max-w-lg text-muted-foreground">I design logos, edit and blend photos, and craft social media and advertising creatives that help brands stand out.</p>
         <div className="mt-8 flex flex-wrap gap-4">
           <a href="#portfolio" className="bg-brand glow inline-flex items-center gap-2 rounded-full px-7 py-3.5 font-semibold transition hover:scale-105">Explore My Work <ArrowUpRight className="h-4 w-4" /></a>
+          <a href="#contact" className="glow inline-flex items-center gap-2 rounded-full border border-violet/60 bg-violet/10 px-7 py-3.5 font-semibold backdrop-blur transition hover:scale-105 hover:border-violet hover:bg-violet/20">Hire Me <Briefcase className="h-4 w-4" /></a>
           <a href="#contact" className="glass rounded-full px-7 py-3.5 font-semibold transition hover:bg-foreground/10">Contact Me</a>
         </div>
         <div className="mt-10 flex gap-8 sm:gap-12">
