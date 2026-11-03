@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 
 export function useUser() {
   const [user, setUser] = useState<User | null>(null);
@@ -20,10 +21,10 @@ export async function loadUserField(userId: string, field: "portfolio" | "chat")
 }
 
 export async function saveUserField(userId: string, field: "portfolio" | "chat", value: unknown) {
-  const { error } = await supabase.from("user_data").upsert(
-    { user_id: userId, [field]: value as never, updated_at: new Date().toISOString() },
-    { onConflict: "user_id" },
-  );
+  const row = field === "portfolio"
+    ? { user_id: userId, portfolio: value as Json, updated_at: new Date().toISOString() }
+    : { user_id: userId, chat: value as Json, updated_at: new Date().toISOString() };
+  const { error } = await supabase.from("user_data").upsert(row, { onConflict: "user_id" });
   if (error) { console.error(error); return false; }
   return true;
 }
