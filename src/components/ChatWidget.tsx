@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
 import { Shimmer } from "@/components/ai-elements/shimmer";
+import { useUser, loadUserField, saveUserField } from "@/lib/account";
 
 type Msg = { role: "user" | "assistant"; content: string };
 const KEY = "luciy-chat";
@@ -15,13 +16,18 @@ export function ChatWidget() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
+  const { user } = useUser();
+  useEffect(() => {
+    if (!user) return;
+    void loadUserField(user.id, "chat").then((v) => { if (Array.isArray(v) && v.length) setMsgs(v as Msg[]); });
+  }, [user]);
 
   useEffect(() => {
     try { const s = localStorage.getItem(KEY); if (s) setMsgs(JSON.parse(s)); } catch { /* ignore */ }
   }, []);
   useEffect(() => { if (open) ta.current?.focus(); }, [open, busy]);
 
-  const save = (m: Msg[]) => { setMsgs(m); try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* ignore */ } };
+  const save = (m: Msg[]) => { setMsgs(m); try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* ignore */ } if (user) void saveUserField(user.id, "chat", m); };
 
   async function send() {
     const text = input.trim();
