@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChatWidget } from "@/components/ChatWidget";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   PenTool, ImageIcon, Share2, Layers, Megaphone, BadgePercent, Sparkles, Eye, Zap,
@@ -546,7 +547,7 @@ function Footer() {
           <div className="flex gap-3 pt-2">{SOCIALS.map(({ i: I, l, h }) => <a key={l} href={h} aria-label={l} className="hover:text-foreground"><I className="h-5 w-5" /></a>)}</div>
         </div>
       </div>
-      <p className="border-t border-border py-6 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Luciy Dark — Akash Kumar. All rights reserved.</p>
+      <p className="border-t border-border py-6 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Luciy Dark — Akash Kumar. All rights reserved. · <Link to="/complaint" className="underline hover:text-foreground">Feedback & complaints</Link></p>
     </footer>
   );
 }
@@ -558,6 +559,7 @@ function Index() {
       <Background /><Cursor /><Nav />
       <main><Hero /><About /><Skills /><Portfolio /><Services /><Why /><Contact /></main>
       <Footer />
+      <ChatWidget />
     </div>
   );
 }
