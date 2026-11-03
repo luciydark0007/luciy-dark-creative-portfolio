@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChatWidget } from "@/components/ChatWidget";
+import { useUser, loadUserField, saveUserField } from "@/lib/account";
+import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   PenTool, ImageIcon, Share2, Layers, Megaphone, BadgePercent, Sparkles, Eye, Zap,
@@ -80,6 +82,23 @@ function Background() {
   );
 }
 
+function AccountButton() {
+  const { user, ready } = useUser();
+  const [name, setName] = useState("");
+  useEffect(() => {
+    if (!user) { setName(""); return; }
+    supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle().then(({ data }) => setName(data?.display_name ?? user.email?.split("@")[0] ?? ""));
+  }, [user]);
+  if (!ready) return null;
+  if (!user) return <Link to="/auth" className="rounded-full border border-border px-4 py-2 text-sm transition hover:border-ring">Sign in</Link>;
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <span className="hidden max-w-32 truncate text-muted-foreground sm:inline">Hi, {name}</span>
+      <button onClick={() => void supabase.auth.signOut()} className="rounded-full border border-border px-4 py-2 transition hover:border-ring">Sign out</button>
+    </div>
+  );
+}
+
 function Nav() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -97,8 +116,9 @@ function Nav() {
               {n}<span className="bg-brand absolute -bottom-1 left-0 h-px w-0 transition-all group-hover:w-full" /></a></li>
           ))}
         </ul>
+        <div className="flex items-center gap-3"><AccountButton />
         <a href="#contact" className="bg-brand glow hidden rounded-full px-5 py-2 text-sm font-semibold transition hover:scale-105 md:inline-block">Contact Me</a>
-        <button aria-label="Menu" className="md:hidden" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
+        <button aria-label="Menu" className="md:hidden" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button></div>
       </nav>
       <div className={`glass mx-4 mt-2 overflow-hidden rounded-3xl transition-all duration-500 md:hidden ${open ? "max-h-96 p-5" : "max-h-0 border-0 p-0"}`}>
         {NAV.map((n) => (
@@ -303,6 +323,16 @@ function Portfolio() {
   const [replacing, setReplacing] = useState(false);
   const [uploadErr, setUploadErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const { user } = useUser();
+
+  useEffect(() => {
+    if (!user) return;
+    void loadUserField(user.id, "portfolio").then((v) => {
+      if (Array.isArray(v) && v.length) setProjects(v as Tile[]);
+      else void saveUserField(user.id, "portfolio", projects);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   useEffect(() => {
     try {
@@ -323,6 +353,7 @@ function Portfolio() {
       localStorage.setItem(PROJECTS_KEY, JSON.stringify(next));
       localStorage.removeItem(PHOTOS_KEY);
       setProjects(next);
+      if (user) void saveUserField(user.id, "portfolio", next);
       setUploadErr(null);
       return true;
     } catch {
