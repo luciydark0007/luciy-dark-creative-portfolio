@@ -9,5 +9,6 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Portfolio project transformations live in `src/lib/portfolio.ts` so default and uploaded cards share editing and deletion behavior; retain the existing browser-only storage scope unless shared publishing is requested.
+- Portfolio project transformations live in `src/lib/portfolio.ts` so default and uploaded cards share editing and deletion behavior; signed-in edits are private account data, while guest edits stay browser-local and never auto-import into accounts.
+- Use one root AccountProvider for verified session state and useAccountField for scope-isolated portfolio/chat persistence, so switching accounts cannot restore another person's data.
 - Use the shared `src/components/ui/button.tsx` primitive for new controls and Radix Dialog for project editing and deletion to preserve keyboard and focus behavior.

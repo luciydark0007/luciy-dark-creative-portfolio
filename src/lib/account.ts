@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
+import type { Json, TablesInsert } from "@/integrations/supabase/types";
 
 const AccountContext = createContext<{ user: User | null; ready: boolean }>({ user: null, ready: false });
 
@@ -36,7 +36,7 @@ export async function loadUserField(userId: string, field: "portfolio" | "chat")
 }
 
 export async function saveUserField(userId: string, field: "portfolio" | "chat", value: unknown) {
-  const row = field === "portfolio"
+  const row: TablesInsert<"user_data"> = field === "portfolio"
     ? { user_id: userId, portfolio: value as Json, updated_at: new Date().toISOString() }
     : { user_id: userId, chat: value as Json, updated_at: new Date().toISOString() };
   const { error } = await supabase.from("user_data").upsert(row, { onConflict: "user_id" });
