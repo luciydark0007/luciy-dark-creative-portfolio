@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChatWidget } from "@/components/ChatWidget";
-import { useUser, loadUserField, saveUserField } from "@/lib/account";
+import { useQueryClient } from "@tanstack/react-query";
+import { useUser, useAccountField } from "@/lib/account";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -84,6 +85,9 @@ function Background() {
 
 function AccountButton() {
   const { user, ready } = useUser();
+  const queryClient = useQueryClient();
+  const nav = useNavigate();
+  const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
   useEffect(() => {
     if (!user) { setName(""); return; }
@@ -94,7 +98,7 @@ function AccountButton() {
   return (
     <div className="flex items-center gap-2 text-sm">
       <span className="hidden max-w-32 truncate text-muted-foreground sm:inline">Hi, {name}</span>
-      <button onClick={() => void supabase.auth.signOut()} className="rounded-full border border-border px-4 py-2 transition hover:border-ring">Sign out</button>
+      <Button variant="outline" disabled={busy} onClick={async () => { setBusy(true); await queryClient.cancelQueries(); queryClient.clear(); const { error } = await supabase.auth.signOut(); if (!error) await nav({ to: "/auth", replace: true }); setBusy(false); }} className="rounded-full">{busy ? "Signing out…" : "Sign out"}</Button>
     </div>
   );
 }
@@ -317,7 +321,7 @@ function fileToDataUrl(file: File): Promise<string> {
 function Portfolio() {
   const [filter, setFilter] = useState<string>("All");
   const [view, setView] = useState<Tile | null>(null);
-  const [projects, setProjects] = useState<Tile[]>(DEFAULT_PROJECTS);
+  const { value: projects, loaded, error: accountError, save: saveProjects } = useAccountField<Tile[]>("portfolio", PROJECTS_KEY, DEFAULT_PROJECTS, (v): v is Tile[] => Array.isArray(v) && v.every((p) => p && typeof p.id === "string" && typeof p.title === "string" && typeof p.cat === "string"));
   const [editing, setEditing] = useState<Tile | null>(null);
   const [deleting, setDeleting] = useState<Tile | null>(null);
   const [replacing, setReplacing] = useState(false);
@@ -325,41 +329,17 @@ function Portfolio() {
   const fileRef = useRef<HTMLInputElement>(null);
   const { user } = useUser();
 
-  useEffect(() => {
-    if (!user) return;
-    void loadUserField(user.id, "portfolio").then((v) => {
-      if (Array.isArray(v) && v.length) setProjects(v as Tile[]);
-      else void saveUserField(user.id, "portfolio", projects);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(PROJECTS_KEY);
-      const raw = localStorage.getItem(PHOTOS_KEY);
-      const parsed: unknown = saved ? JSON.parse(saved) : raw ? [...JSON.parse(raw), ...DEFAULT_PROJECTS] : DEFAULT_PROJECTS;
-      if (Array.isArray(parsed) && parsed.every((p) => p && typeof p.id === "string" && typeof p.title === "string" && typeof p.cat === "string")) setProjects(parsed);
-    } catch { /* ignore corrupt data */ }
-  }, []);
+  useEffect(() => { setEditing(null); setDeleting(null); setView(null); }, [user?.id]);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && setView(null);
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, []);
 
-  const persist = (next: Tile[]) => {
-    try {
-      localStorage.setItem(PROJECTS_KEY, JSON.stringify(next));
-      localStorage.removeItem(PHOTOS_KEY);
-      setProjects(next);
-      if (user) void saveUserField(user.id, "portfolio", next);
-      setUploadErr(null);
-      return true;
-    } catch {
-      setUploadErr("Storage is full — try fewer or smaller images.");
-      return false;
-    }
+  const persist = async (next: Tile[]) => {
+    const saved = await saveProjects(next);
+    if (saved) setUploadErr(null);
+    return saved;
   };
 
   const onFiles = async (files: FileList | null) => {
@@ -372,7 +352,7 @@ function Portfolio() {
         added.push({ id: `u-${Date.now()}-${added.length}`, cat, title: f.name.replace(/\.[^.]+$/, "") || "My work", img });
       } catch { /* skip unreadable files */ }
     }
-    if (added.length) persist([...projects, ...added]);
+    if (added.length) await persist([...projects, ...added]);
   };
 
   const all = projects;
@@ -385,9 +365,9 @@ function Portfolio() {
         {["All", ...CATS].map((c) => (
           <button key={c} onClick={() => setFilter(c)} className={`rounded-full px-5 py-2 text-sm transition ${filter === c ? "bg-brand glow" : "glass hover:bg-foreground/10"}`}>{c}</button>
         ))}
-        <button onClick={() => fileRef.current?.click()} className="glass flex items-center gap-2 rounded-full px-5 py-2 text-sm text-violet transition hover:bg-foreground/10 hover:glow">
+        <Button disabled={!loaded} onClick={() => fileRef.current?.click()} className="glass flex items-center gap-2 rounded-full px-5 py-2 text-sm text-violet transition hover:bg-foreground/10 hover:glow">
           <Plus className="h-4 w-4" /> Add photos
-        </button>
+        </Button>
         <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} />
       </div>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -407,14 +387,14 @@ function Portfolio() {
             </div>
             <Button aria-label={`View ${p.title}`} onClick={() => setView(p)} className="absolute inset-0 h-full w-full rounded-3xl" />
             <div className="absolute right-3 top-3 z-10 flex gap-2">
-              <Button aria-label={`Edit ${p.title}`} title="Edit project" onClick={() => { setUploadErr(null); setEditing({ ...p }); }} className="glass h-10 w-10 rounded-full"><Pencil className="h-4 w-4" /></Button>
-              <Button aria-label={`Delete ${p.title}`} title="Delete project" onClick={() => { setUploadErr(null); setDeleting(p); }} className="glass h-10 w-10 rounded-full text-destructive"><Trash2 className="h-4 w-4" /></Button>
+              <Button disabled={!loaded} aria-label={`Edit ${p.title}`} title="Edit project" onClick={() => { setUploadErr(null); setEditing({ ...p }); }} className="glass h-10 w-10 rounded-full"><Pencil className="h-4 w-4" /></Button>
+              <Button disabled={!loaded} aria-label={`Delete ${p.title}`} title="Delete project" onClick={() => { setUploadErr(null); setDeleting(p); }} className="glass h-10 w-10 rounded-full text-destructive"><Trash2 className="h-4 w-4" /></Button>
             </div>
           </article>
         ))}
       </div>
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        {uploadErr ?? "Project changes are saved only in this browser."}
+        {uploadErr ?? accountError}
       </p>
       <Dialog.Root open={Boolean(editing)} onOpenChange={(open) => { if (!open) setEditing(null); }}>
         <Dialog.Portal>
@@ -422,7 +402,7 @@ function Portfolio() {
           <Dialog.Content className="glass fixed left-1/2 top-1/2 z-[91] max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg p-6">
             <Dialog.Title className="font-display text-2xl font-semibold">Edit project</Dialog.Title>
             <Dialog.Description className="sr-only">Update project details and photo.</Dialog.Description>
-            {editing && <form className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); if (editing.title.trim() && persist(editProject(projects, editing))) setEditing(null); }}>
+            {editing && <form className="mt-6 space-y-4" onSubmit={async (e) => { e.preventDefault(); if (editing.title.trim() && await persist(editProject(projects, editing))) setEditing(null); }}>
               <label className="block text-sm">Title<input autoFocus required maxLength={120} value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} className="mt-2 w-full rounded-lg border border-border bg-background p-3 text-foreground" /></label>
               <label className="block text-sm">Category<select aria-label="Category" value={editing.cat} onChange={(e) => setEditing({ ...editing, cat: e.target.value })} className="mt-2 w-full rounded-lg border border-border bg-background p-3 text-foreground">{CATS.map((cat) => <option key={cat}>{cat}</option>)}</select></label>
               <label className="block text-sm">Description<textarea maxLength={2000} rows={3} value={editing.description ?? ""} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className="mt-2 w-full resize-y rounded-lg border border-border bg-background p-3 text-foreground" /></label>
@@ -441,7 +421,7 @@ function Portfolio() {
             <Dialog.Title className="font-display text-xl font-semibold">Delete project?</Dialog.Title>
             <Dialog.Description className="mt-3 break-words text-sm text-muted-foreground">“{deleting?.title}” will be removed. This cannot be undone.</Dialog.Description>
             {uploadErr && <p role="alert" className="mt-3 text-sm text-destructive">{uploadErr}</p>}
-            <div className="mt-6 flex justify-end gap-3"><Button onClick={() => setDeleting(null)} className="glass rounded-lg px-4 py-2">Cancel</Button><Button onClick={() => { if (deleting && persist(deleteProject(projects, deleting.id))) setDeleting(null); }} className="rounded-lg bg-destructive px-4 py-2 text-destructive-foreground">Delete project</Button></div>
+            <div className="mt-6 flex justify-end gap-3"><Button onClick={() => setDeleting(null)} className="glass rounded-lg px-4 py-2">Cancel</Button><Button onClick={async () => { if (deleting && await persist(deleteProject(projects, deleting.id))) setDeleting(null); }} className="rounded-lg bg-destructive px-4 py-2 text-destructive-foreground">Delete project</Button></div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

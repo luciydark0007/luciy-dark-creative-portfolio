@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { useUser } from "@/lib/account";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -23,6 +24,7 @@ const field = "w-full rounded-xl border border-border bg-background/60 px-4 py-3
 
 function AuthPage() {
   const nav = useNavigate();
+  const { user } = useUser();
   const [mode, setMode] = useState<"in" | "up">("in");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -31,10 +33,8 @@ function AuthPage() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => { if (data.user) void nav({ to: "/" }); });
-    const { data } = supabase.auth.onAuthStateChange((e) => { if (e === "SIGNED_IN") void nav({ to: "/" }); });
-    return () => data.subscription.unsubscribe();
-  }, [nav]);
+    if (user) void nav({ to: "/", replace: true });
+  }, [nav, user]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setMsg(null);
@@ -51,10 +51,14 @@ function AuthPage() {
     setBusy(false);
   }
 
-  async function google() {
+  async function social(provider: "google" | "lovable") {
     setMsg(null);
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-    if (r.error) setMsg({ ok: false, text: "Google sign-in failed. Please try again." });
+    setBusy(true);
+    try {
+      const r = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
+      if (r.error) setMsg({ ok: false, text: "Sign-in failed. Please try again." });
+    } catch { setMsg({ ok: false, text: "Sign-in failed. Please try again." }); }
+    finally { setBusy(false); }
   }
 
   return (
@@ -63,7 +67,8 @@ function AuthPage() {
       <h1 className="mt-6 font-display text-3xl font-extrabold">{mode === "in" ? "Welcome " : "Create "}<span className="text-gradient">{mode === "in" ? "back" : "account"}</span></h1>
       <p className="mt-2 text-sm text-muted-foreground">Your portfolio edits and chat history are saved to your account.</p>
       <div className="glass mt-6 space-y-4 rounded-2xl p-6">
-        <Button variant="outline" className="w-full" onClick={google}>Continue with Google</Button>
+        <Button variant="outline" disabled={busy} className="w-full" onClick={() => void social("google")}>Continue with Google</Button>
+        <Button variant="outline" disabled={busy} className="w-full" onClick={() => void social("lovable")}>Sign in with Lovable</Button>
         <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
         <form onSubmit={submit} className="space-y-3">
           {mode === "up" && <input aria-label="Display name" placeholder="Display name" className={field} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />}
@@ -74,7 +79,7 @@ function AuthPage() {
         </form>
         <p className="text-center text-sm text-muted-foreground">
           {mode === "in" ? "New here? " : "Already have an account? "}
-          <button className="underline hover:text-foreground" onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(null); }}>{mode === "in" ? "Create an account" : "Sign in"}</button>
+          <Button variant="link" disabled={busy} onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(null); }}>{mode === "in" ? "Create an account" : "Sign in"}</Button>
         </p>
       </div>
     </main>
