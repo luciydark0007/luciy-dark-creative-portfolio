@@ -12,3 +12,4 @@
 - Portfolio project transformations live in `src/lib/portfolio.ts` so default and uploaded cards share editing and deletion behavior; signed-in edits are private account data, while guest edits stay browser-local and never auto-import into accounts.
 - Use one root AccountProvider for verified session state and useAccountField for scope-isolated portfolio/chat persistence, so switching accounts cannot restore another person's data.
 - Use the shared `src/components/ui/button.tsx` primitive for new controls and Radix Dialog for project editing and deletion to preserve keyboard and focus behavior.
+- Keep public service descriptions and contact details in `src/lib/portfolio-info.ts`, shared by the homepage and chatbot instructions, so visitor answers stay aligned with the site.
