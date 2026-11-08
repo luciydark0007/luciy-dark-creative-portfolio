@@ -13,6 +13,7 @@ import profileImg from "@/assets/profile.png.asset.json";
 import { Button } from "@/components/ui/button";
 import * as Dialog from "@radix-ui/react-dialog";
 import { DEFAULT_PROJECTS, PORTFOLIO_CATEGORIES, editProject, deleteProject, type PortfolioProject } from "@/lib/portfolio";
+import { DESIGN_SERVICES, PORTFOLIO_CONTACT } from "@/lib/portfolio-info";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -29,8 +30,8 @@ export const Route = createFileRoute("/")({
 });
 
 const NAV = ["Home", "About", "Skills", "Portfolio", "Services", "Contact"];
-const EMAIL = "akstp114@gmail.com";
-const PHONE = "+91 7275911437";
+const EMAIL = PORTFOLIO_CONTACT.email;
+const PHONE = PORTFOLIO_CONTACT.phone;
 
 function useReveal() {
   useEffect(() => {
@@ -442,13 +443,8 @@ function Portfolio() {
   );
 }
 
-const SERVICES = [
-  { i: PenTool, t: "Custom Logo Design", d: "Unique, memorable logos crafted around your brand story." },
-  { i: ImageIcon, t: "Professional Photo Editing", d: "Retouching, background cleanup and colour correction." },
-  { i: Share2, t: "Social Media Post Design", d: "Consistent, engaging posts for Instagram, Facebook and more." },
-  { i: Megaphone, t: "Advertisement Design", d: "Eye-catching ads for print and digital campaigns." },
-  { i: BadgePercent, t: "Promotional Ad Design", d: "Offer banners, sale posters and launch creatives." },
-];
+const SERVICE_ICONS = [PenTool, ImageIcon, Share2, Megaphone, BadgePercent] as const;
+const SERVICES = DESIGN_SERVICES.map((service, index) => ({ i: SERVICE_ICONS[index] ?? PenTool, t: service.title, d: service.description }));
 
 function Services() {
   return (
@@ -487,7 +483,7 @@ function Why() {
 const SOCIALS = [
   { i: Instagram, l: "Instagram", h: "#" },
   { i: Linkedin, l: "LinkedIn", h: "#" },
-  { i: Send, l: "WhatsApp", h: "https://wa.me/917275911437" },
+  { i: Send, l: "WhatsApp", h: PORTFOLIO_CONTACT.whatsapp },
 ];
 
 function Contact() {
@@ -526,7 +522,7 @@ function Contact() {
       <div className="grid gap-8 md:grid-cols-[1fr_1.3fr]">
         <div className="reveal space-y-4">
           <a href={`mailto:${EMAIL}`} className="glass flex items-center gap-4 rounded-2xl p-5 transition hover:glow"><Mail className="text-violet" /><span className="min-w-0 truncate">{EMAIL}</span></a>
-          <a href="tel:+917275911437" className="glass flex items-center gap-4 rounded-2xl p-5 transition hover:glow"><Phone className="text-electric" />{PHONE}</a>
+          <a href={PORTFOLIO_CONTACT.telephone} className="glass flex items-center gap-4 rounded-2xl p-5 transition hover:glow"><Phone className="text-electric" />{PHONE}</a>
           <div className="glass flex items-center gap-4 rounded-2xl p-5 text-muted-foreground"><span className="font-display font-bold text-foreground">Bē</span>Behance — coming soon</div>
           <div className="flex gap-3 pt-2">
             {SOCIALS.map(({ i: I, l, h }) => (

@@ -1,12 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-
-const SYSTEM = `You are "Devil Bot", the friendly robot assistant on the portfolio website of Akash Kumar, known as LUCIY DARK, a creative graphic designer (brand: Devil Service).
-Facts you may share:
-- Services: logo designing, photo editing, social media post designing, photo blending, advertisement designing.
-- Contact: email akstp114@gmail.com, phone +91 7275911437. Visitors can also use the Contact form on the site, or the Complaint form at /complaint for feedback or issues.
-- Behance portfolio is coming soon.
-Rules: Be warm, concise (2-5 sentences), and professional. Never invent prices, delivery times, years of experience, clients or reviews — say Akash will share details directly and suggest the contact form. Answer general design questions helpfully. Use light markdown.`;
+import { buildPortfolioChatInstructions } from "@/lib/portfolio-info";
 
 const schema = z.object({
   messages: z
@@ -25,7 +19,7 @@ export const Route = createFileRoute("/api/chat")({
         try {
           const stream = await streamResponse({
             model: "openai/gpt-6-astra",
-            instructions: SYSTEM,
+            instructions: buildPortfolioChatInstructions(),
             input: parsed.data.messages.map((m) => ({ role: m.role, content: m.content })),
           });
           const encoder = new TextEncoder();
