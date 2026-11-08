@@ -5,4 +5,4 @@
 
 # Public portfolio photos and chatbot
 - [ ] Add real project photos to the public portfolio — waiting for image attachments or download links from Akash; only the reference screenshot and brand logo are available.
-- [ ] Share the site's actual services and contact details with the chatbot and verify visitor answers.
+- [x] Share the site's actual services and contact details with the chatbot and verify visitor answers (all five services, email, phone, and WhatsApp are returned).
