@@ -69,21 +69,6 @@ function Cursor() {
   );
 }
 
-function Background() {
-  const parts = Array.from({ length: 22 }, (_, i) => i);
-  return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <div className="animate-floaty absolute -left-40 top-10 h-[32rem] w-[32rem] rounded-full bg-crimson/40 blur-[120px]" />
-      <div className="animate-floaty absolute right-[-10rem] top-1/3 h-[28rem] w-[28rem] rounded-full bg-violet/30 blur-[120px] [animation-delay:-4s]" />
-      <div className="animate-floaty absolute bottom-[-8rem] left-1/3 h-[26rem] w-[26rem] rounded-full bg-electric/25 blur-[120px] [animation-delay:-8s]" />
-      {parts.map((i) => (
-        <span key={i} className="animate-rise absolute bottom-0 h-1 w-1 rounded-full bg-foreground/60"
-          style={{ left: `${(i * 37) % 100}%`, animationDuration: `${14 + (i % 7) * 3}s`, animationDelay: `-${i * 1.3}s` }} />
-      ))}
-    </div>
-  );
-}
-
 function AccountButton() {
   const { user, ready } = useUser();
   const queryClient = useQueryClient();
@@ -563,7 +548,7 @@ function Index() {
   useReveal();
   return (
     <div className="relative animate-in fade-in duration-700">
-      <Background /><Cursor /><Nav />
+      <Cursor /><Nav />
       <main><Hero /><About /><Skills /><Portfolio /><Services /><Why /><Contact /></main>
       <Footer />
       <ChatWidget />

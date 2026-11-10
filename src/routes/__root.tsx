@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useCallback, useEffect, type ReactNode } from "react";
 import { AccountProvider } from "@/lib/account";
+import { StudioBackground } from "@/components/StudioBackground";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
