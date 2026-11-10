@@ -192,7 +192,7 @@ const TICKER = ["Logo Design", "Photo Editing", "Social Media Posts", "Advertise
 
 function Hero() {
   return (
-    <section id="home" className="relative mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-5 pb-28 pt-32 md:grid-cols-[1.2fr_1fr]">
+    <section id="home" className="relative mx-auto grid min-h-screen max-w-6xl items-center gap-12 overflow-x-clip px-5 pb-28 pt-32 md:grid-cols-[1.2fr_1fr]">
       <div className="absolute inset-x-5 top-24 hidden justify-between text-[10px] uppercase tracking-[0.3em] text-muted-foreground md:flex">
         <span>Luciy Dark</span><span>2026</span><span>Portfolio</span>
       </div>
