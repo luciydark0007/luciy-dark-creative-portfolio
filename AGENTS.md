@@ -13,3 +13,4 @@
 - Use one root AccountProvider for verified session state and useAccountField for scope-isolated portfolio/chat persistence, so switching accounts cannot restore another person's data.
 - Use the shared `src/components/ui/button.tsx` primitive for new controls and Radix Dialog for project editing and deletion to preserve keyboard and focus behavior.
 - Keep public service descriptions and contact details in `src/lib/portfolio-info.ts`, shared by the homepage and chatbot instructions, so visitor answers stay aligned with the site.
+- The site-wide dark studio backdrop lives in `src/components/StudioBackground.tsx`, rendered once in `src/routes/__root.tsx`; route pages must not paint their own full-page background layer.
