@@ -163,6 +163,11 @@ function ProfilePhoto() {
     r.onload = () => { const v = r.result as string; setSrc(v); try { localStorage.setItem("ld-profile", v); } catch { /* too large */ } };
     r.readAsDataURL(f);
   };
+  const onImageError = () => {
+    if (src === profileImg.url) return;
+    setSrc(profileImg.url);
+    try { localStorage.removeItem("ld-profile"); } catch { /* browser storage can be unavailable */ }
+  };
   const tilt = (e: React.MouseEvent) => {
     const el = wrap.current; if (!el) return;
     const r = el.getBoundingClientRect();
@@ -177,7 +182,7 @@ function ProfilePhoto() {
       <div className="bg-brand absolute -inset-1 rounded-full opacity-70 blur-md" />
       <div ref={wrap} onMouseMove={tilt} onMouseLeave={reset} className="h-full transition-transform duration-300 will-change-transform">
         <label className="glass group relative flex h-full cursor-pointer items-center justify-center overflow-hidden rounded-full bg-background/80">
-          <img src={src} alt="Luciy Dark — Devil Service logo" className="h-full w-full object-cover" />
+          <img src={src} alt="Luciy Dark — Devil Service logo" width={400} height={400} fetchPriority="high" onError={onImageError} className="h-full w-full object-cover" />
           <span className="glass absolute bottom-6 rounded-full px-4 py-1.5 text-xs opacity-0 transition group-hover:opacity-100">Replace photo</span>
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
         </label>
