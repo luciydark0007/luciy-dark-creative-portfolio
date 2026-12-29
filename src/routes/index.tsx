@@ -156,7 +156,20 @@ function Typewriter() {
 function ProfilePhoto() {
   const [src, setSrc] = useState<string>(profileImg.url);
   const wrap = useRef<HTMLDivElement>(null);
-  useEffect(() => { const v = localStorage.getItem("ld-profile"); if (v) setSrc(v); }, []);
+  useEffect(() => {
+    let active = true;
+    const saved = localStorage.getItem("ld-profile");
+    if (saved) {
+      const savedImage = new Image();
+      savedImage.onload = () => { if (active) setSrc(saved); };
+      savedImage.onerror = () => {
+        if (!active) return;
+        try { localStorage.removeItem("ld-profile"); } catch { /* browser storage can be unavailable */ }
+      };
+      savedImage.src = saved;
+    }
+    return () => { active = false; };
+  }, []);
   const onFile = (f?: File) => {
     if (!f) return;
     const r = new FileReader();
