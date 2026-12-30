@@ -1,18 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChatWidget } from "@/components/ChatWidget";
 import { useQueryClient } from "@tanstack/react-query";
-import { useUser, useAccountField } from "@/lib/account";
+import { useUser } from "@/lib/account";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   PenTool, ImageIcon, Share2, Layers, Megaphone, BadgePercent, Sparkles, Eye, Zap,
-  Lightbulb, Heart, ShieldCheck, Mail, Phone, Menu, X, Camera, ArrowUpRight, Instagram, Linkedin, Send,
-  Plus, Trash2, Pencil, Briefcase,
+  Lightbulb, Heart, ShieldCheck, Mail, Phone, Menu, X, ArrowUpRight, Instagram, Linkedin, Send,
 } from "lucide-react";
 import profileImg from "@/assets/profile.png.asset.json";
 import { Button } from "@/components/ui/button";
-import * as Dialog from "@radix-ui/react-dialog";
-import { DEFAULT_PROJECTS, PORTFOLIO_CATEGORIES, editProject, deleteProject, type PortfolioProject } from "@/lib/portfolio";
+import { PortfolioGallery } from "@/components/PortfolioGallery";
 import { DESIGN_SERVICES, PORTFOLIO_CONTACT } from "@/lib/portfolio-info";
 
 export const Route = createFileRoute("/")({
@@ -154,33 +152,7 @@ function Typewriter() {
 }
 
 function ProfilePhoto() {
-  const [src, setSrc] = useState<string>(profileImg.url);
   const wrap = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let active = true;
-    const saved = localStorage.getItem("ld-profile");
-    if (saved) {
-      const savedImage = new Image();
-      savedImage.onload = () => { if (active) setSrc(saved); };
-      savedImage.onerror = () => {
-        if (!active) return;
-        try { localStorage.removeItem("ld-profile"); } catch { /* browser storage can be unavailable */ }
-      };
-      savedImage.src = saved;
-    }
-    return () => { active = false; };
-  }, []);
-  const onFile = (f?: File) => {
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = () => { const v = r.result as string; setSrc(v); try { localStorage.setItem("ld-profile", v); } catch { /* too large */ } };
-    r.readAsDataURL(f);
-  };
-  const onImageError = () => {
-    if (src === profileImg.url) return;
-    setSrc(profileImg.url);
-    try { localStorage.removeItem("ld-profile"); } catch { /* browser storage can be unavailable */ }
-  };
   const tilt = (e: React.MouseEvent) => {
     const el = wrap.current; if (!el) return;
     const r = el.getBoundingClientRect();
@@ -194,11 +166,9 @@ function ProfilePhoto() {
       <div className="animate-spin-slow absolute -inset-6 rounded-full border border-dashed border-violet/40" />
       <div className="bg-brand absolute -inset-1 rounded-full opacity-70 blur-md" />
       <div ref={wrap} onMouseMove={tilt} onMouseLeave={reset} className="h-full transition-transform duration-300 will-change-transform">
-        <label className="glass group relative flex h-full cursor-pointer items-center justify-center overflow-hidden rounded-full bg-background/80">
-          <img src={src} alt="Luciy Dark — Devil Service logo" width={400} height={400} fetchPriority="high" onError={onImageError} className="h-full w-full object-cover" />
-          <span className="glass absolute bottom-6 rounded-full px-4 py-1.5 text-xs opacity-0 transition group-hover:opacity-100">Replace photo</span>
-          <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
-        </label>
+        <div className="glass relative flex h-full items-center justify-center overflow-hidden rounded-full bg-background/80">
+          <img src={profileImg.url} alt="Luciy Dark — Devil Service logo" width={400} height={400} fetchPriority="high" className="h-full w-full object-cover" />
+        </div>
       </div>
       <div className="glass animate-floaty absolute -left-4 bottom-10 rounded-2xl px-4 py-3 text-xs"><span className="text-gradient font-display font-bold">Graphic</span><br />Designer</div>
       <div className="glass animate-floaty absolute -right-3 top-8 rounded-2xl px-4 py-3 text-xs [animation-delay:-6s]"><span className="text-gradient font-display font-bold">Creative</span><br />Mind</div>
@@ -294,154 +264,6 @@ function Skills() {
           </div>
         ))}
       </div>
-    </section>
-  );
-}
-
-const CATS = PORTFOLIO_CATEGORIES;
-type Tile = PortfolioProject;
-const PHOTOS_KEY = "luciy-portfolio-photos";
-const PROJECTS_KEY = "luciy-portfolio-projects";
-
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/jpeg", 0.82));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
-    img.src = url;
-  });
-}
-
-
-function Portfolio() {
-  const [filter, setFilter] = useState<string>("All");
-  const [view, setView] = useState<Tile | null>(null);
-  const { value: projects, loaded, error: accountError, save: saveProjects } = useAccountField<Tile[]>("portfolio", PROJECTS_KEY, DEFAULT_PROJECTS, (v): v is Tile[] => Array.isArray(v) && v.every((p) => p && typeof p.id === "string" && typeof p.title === "string" && typeof p.cat === "string"));
-  const [editing, setEditing] = useState<Tile | null>(null);
-  const [deleting, setDeleting] = useState<Tile | null>(null);
-  const [replacing, setReplacing] = useState(false);
-  const [uploadErr, setUploadErr] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const { user } = useUser();
-
-  useEffect(() => { setEditing(null); setDeleting(null); setView(null); }, [user?.id]);
-
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === "Escape" && setView(null);
-    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
-  }, []);
-
-  const persist = async (next: Tile[]) => {
-    const saved = await saveProjects(next);
-    if (saved) setUploadErr(null);
-    return saved;
-  };
-
-  const onFiles = async (files: FileList | null) => {
-    if (!files?.length) return;
-    const cat = filter === "All" ? "Logo Design" : filter;
-    const added: Tile[] = [];
-    for (const f of Array.from(files)) {
-      try {
-        const img = await fileToDataUrl(f);
-        added.push({ id: `u-${Date.now()}-${added.length}`, cat, title: f.name.replace(/\.[^.]+$/, "") || "My work", img });
-      } catch { /* skip unreadable files */ }
-    }
-    if (added.length) await persist([...projects, ...added]);
-  };
-
-  const all = projects;
-  const list = filter === "All" ? all : all.filter((p) => p.cat === filter);
-
-  return (
-    <section id="portfolio" className="mx-auto max-w-6xl px-5 py-24">
-      <SectionHead num="03" kicker="Portfolio" title={<>Selected <span className="text-gradient">projects</span></>} />
-      <div className="reveal mb-10 flex flex-wrap items-center gap-2">
-        {["All", ...CATS].map((c) => (
-          <button key={c} onClick={() => setFilter(c)} className={`rounded-full px-5 py-2 text-sm transition ${filter === c ? "bg-brand glow" : "glass hover:bg-foreground/10"}`}>{c}</button>
-        ))}
-        <Button disabled={!loaded} onClick={() => fileRef.current?.click()} className="glass flex items-center gap-2 rounded-full px-5 py-2 text-sm text-violet transition hover:bg-foreground/10 hover:glow">
-          <Plus className="h-4 w-4" /> Add photos
-        </Button>
-        <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} />
-      </div>
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((p, i) => (
-          <article key={p.id} className={`group relative aspect-[4/3] overflow-hidden rounded-3xl border border-border text-left animate-in fade-in zoom-in-95 duration-500 ${i % 5 === 0 ? "lg:row-span-2 lg:aspect-auto" : ""}`}>
-            {p.img ? (
-              <img src={p.img} alt={p.title} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />
-            ) : (
-              <>
-                <div className={`absolute inset-0 bg-gradient-to-br ${p.grad} opacity-60 transition duration-700 group-hover:scale-110 group-hover:opacity-90`} />
-                <div className="absolute inset-0 grid place-items-center font-display text-6xl font-extrabold text-foreground/10">LD</div>
-              </>
-            )}
-            <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-background/90 via-transparent p-6">
-              <span className="text-xs uppercase tracking-widest text-muted-foreground">{p.cat}</span>
-              <span className="font-display text-lg font-semibold">{p.title}</span>
-            </div>
-            <Button aria-label={`View ${p.title}`} onClick={() => setView(p)} className="absolute inset-0 h-full w-full rounded-3xl" />
-            <div className="absolute right-3 top-3 z-10 flex gap-2">
-              <Button disabled={!loaded} aria-label={`Edit ${p.title}`} title="Edit project" onClick={() => { setUploadErr(null); setEditing({ ...p }); }} className="glass h-10 w-10 rounded-full"><Pencil className="h-4 w-4" /></Button>
-              <Button disabled={!loaded} aria-label={`Delete ${p.title}`} title="Delete project" onClick={() => { setUploadErr(null); setDeleting(p); }} className="glass h-10 w-10 rounded-full text-destructive"><Trash2 className="h-4 w-4" /></Button>
-            </div>
-          </article>
-        ))}
-      </div>
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        {uploadErr ?? accountError}
-      </p>
-      <Dialog.Root open={Boolean(editing)} onOpenChange={(open) => { if (!open) setEditing(null); }}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-[90] bg-background/80 backdrop-blur-xl" />
-          <Dialog.Content className="glass fixed left-1/2 top-1/2 z-[91] max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg p-6">
-            <Dialog.Title className="font-display text-2xl font-semibold">Edit project</Dialog.Title>
-            <Dialog.Description className="sr-only">Update project details and photo.</Dialog.Description>
-            {editing && <form className="mt-6 space-y-4" onSubmit={async (e) => { e.preventDefault(); if (editing.title.trim() && await persist(editProject(projects, editing))) setEditing(null); }}>
-              <label className="block text-sm">Title<input autoFocus required maxLength={120} value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} className="mt-2 w-full rounded-lg border border-border bg-background p-3 text-foreground" /></label>
-              <label className="block text-sm">Category<select aria-label="Category" value={editing.cat} onChange={(e) => setEditing({ ...editing, cat: e.target.value })} className="mt-2 w-full rounded-lg border border-border bg-background p-3 text-foreground">{CATS.map((cat) => <option key={cat}>{cat}</option>)}</select></label>
-              <label className="block text-sm">Description<textarea maxLength={2000} rows={3} value={editing.description ?? ""} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className="mt-2 w-full resize-y rounded-lg border border-border bg-background p-3 text-foreground" /></label>
-              {editing.img && <img src={editing.img} alt={editing.title} className="h-36 w-full rounded-lg object-contain" />}
-              <label className="block text-sm">Photo<input type="file" accept="image/*" disabled={replacing} className="mt-2 block w-full text-sm" onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; setReplacing(true); try { const img = await fileToDataUrl(file); setEditing((current) => current ? { ...current, img } : null); } catch { setUploadErr("This image could not be opened. Please choose another."); } finally { setReplacing(false); } }} /></label>
-              {uploadErr && <p role="alert" className="text-sm text-destructive">{uploadErr}</p>}
-              <div className="flex justify-end gap-3"><Button onClick={() => setEditing(null)} className="glass rounded-lg px-4 py-2">Cancel</Button><Button type="submit" disabled={replacing || !editing.title.trim()} className="bg-brand rounded-lg px-4 py-2">{replacing ? "Loading photo…" : "Save changes"}</Button></div>
-            </form>}
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-      <Dialog.Root open={Boolean(deleting)} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-[90] bg-background/80 backdrop-blur-xl" />
-          <Dialog.Content className="glass fixed left-1/2 top-1/2 z-[91] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg p-6">
-            <Dialog.Title className="font-display text-xl font-semibold">Delete project?</Dialog.Title>
-            <Dialog.Description className="mt-3 break-words text-sm text-muted-foreground">“{deleting?.title}” will be removed. This cannot be undone.</Dialog.Description>
-            {uploadErr && <p role="alert" className="mt-3 text-sm text-destructive">{uploadErr}</p>}
-            <div className="mt-6 flex justify-end gap-3"><Button onClick={() => setDeleting(null)} className="glass rounded-lg px-4 py-2">Cancel</Button><Button onClick={async () => { if (deleting && await persist(deleteProject(projects, deleting.id))) setDeleting(null); }} className="rounded-lg bg-destructive px-4 py-2 text-destructive-foreground">Delete project</Button></div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-      {view && (
-        <div role="dialog" aria-modal className="fixed inset-0 z-[90] grid place-items-center bg-background/80 p-5 backdrop-blur-xl animate-in fade-in" onClick={() => setView(null)}>
-          <div className="glass relative w-full max-w-3xl overflow-hidden rounded-3xl animate-in zoom-in-95" onClick={(e) => e.stopPropagation()}>
-            {view.img ? (
-              <img src={view.img} alt={view.title} className="max-h-[70vh] w-full object-contain" />
-            ) : (
-              <div className={`grid aspect-video place-items-center bg-gradient-to-br ${view.grad}`}><span className="font-display text-7xl font-extrabold text-foreground/20">LD</span></div>
-            )}
-            <div className="break-words p-6"><p className="text-xs uppercase tracking-widest text-muted-foreground">{view.cat}</p><h3 className="font-display text-2xl font-semibold">{view.title}</h3>{view.description && <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">{view.description}</p>}</div>
-            <button aria-label="Close" onClick={() => setView(null)} className="glass absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full"><X className="h-4 w-4" /></button>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
@@ -567,7 +389,7 @@ function Index() {
   return (
     <div className="relative animate-in fade-in duration-700">
       <Cursor /><Nav />
-      <main><Hero /><About /><Skills /><Portfolio /><Services /><Why /><Contact /></main>
+      <main><Hero /><About /><Skills /><PortfolioGallery /><Services /><Why /><Contact /></main>
       <Footer />
       <ChatWidget />
     </div>
