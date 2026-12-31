@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   PenTool, ImageIcon, Share2, Layers, Megaphone, BadgePercent, Sparkles, Eye, Zap,
-  Lightbulb, Heart, ShieldCheck, Mail, Phone, Menu, X, ArrowUpRight, Instagram, Linkedin, Send,
+  Lightbulb, Heart, ShieldCheck, Mail, Phone, Menu, X, ArrowUpRight, Instagram, Linkedin, Send, Briefcase,
 } from "lucide-react";
 import profileImg from "@/assets/profile.png.asset.json";
 import { Button } from "@/components/ui/button";

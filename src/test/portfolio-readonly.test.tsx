@@ -17,7 +17,7 @@ describe("public portfolio gallery", () => {
   it("still lets visitors filter and preview projects", () => {
     render(<PortfolioGallery />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Photo Editing", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Photo Editing" }));
     expect(screen.getByRole("button", { name: "View Photo Editing 01" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "View Logo Design 01" })).not.toBeInTheDocument();
 
