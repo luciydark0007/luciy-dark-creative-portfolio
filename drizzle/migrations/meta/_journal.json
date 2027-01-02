@@ -15,6 +15,20 @@
       "when": 1793669769894,
       "tag": "0001_user_accounts_data",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798881016237,
+      "tag": "0002_owner_managed_portfolio",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798881060827,
+      "tag": "0003_optimize_owner_portfolio_policies",
+      "breakpoints": true
     }
   ]
 }
